@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CGPA Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161a23;
+    --surface2: #1e2330;
+    --border: #2a3045;
+    --accent: #f0c040;
+    --accent2: #4ecca3;
+    --danger: #ff4e6a;
+    --text: #e8eaf0;
+    --muted: #6b7394;
+    --pass: #4ecca3;
+    --fail: #ff4e6a;
+    --radius: 12px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(240,192,64,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 50% at 10% 80%, rgba(78,204,163,0.06) 0%, transparent 60%);
+  }
+  .app {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1.2rem 4rem;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .brand { display:flex; flex-direction:column; }
+  .brand-tag {
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .brand-name {
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1;
+    background: linear-gradient(90deg, #f0c040, #ffe79a);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -1px;
+  }
+
+  /* SCALE SELECTOR */
+  .scale-wrap {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .scale-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-right: 4px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .scale-btn {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-weight: 500;
+  }
+  .scale-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .scale-btn.active {
+    background: var(--accent);
+    color: #0d0f14;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* GRADE REFERENCE */
+  .ref-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.8rem 1.2rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+  }
+  .ref-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-right: 4px;
+    flex-basis: 100%;
+  }
+  .ref-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+  }
+  .ref-grade {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 2px 7px;
+    border-radius: 5px;
+    color: var(--accent);
+    font-weight: 600;
+    min-width: 28px;
+    text-align: center;
+  }
+  .ref-grade.fail-grade { color: var(--fail); border-color: rgba(255,78,106,0.3); }
+  .ref-range { color: var(--muted); }
+  .ref-point { color: var(--accent2); }
+
+  /* COURSES TABLE */
+  .courses-head {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 80px;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 0.3rem;
+  }
+  .course-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 80px;
+    gap: 0.5rem;
+    align-items: center;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.7rem 1rem;
+    margin-bottom: 0.5rem;
+    transition: border-color 0.2s;
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn {
+    from { opacity:0; transform:translateY(-8px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .course-row:hover { border-color: #3a4060; }
+  .course-row.failed-row { border-color: rgba(255,78,106,0.35); background: rgba(255,78,106,0.04); }
+  .course-row.passed-row { border-color: rgba(78,204,163,0.2); }
+
+  input[type="text"], input[type="number"] {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    padding: 8px 10px;
+    border-radius: 8px;
+    width: 100%;
+    transition: border-color 0.18s;
+    outline: none;
+  }
+  input[type="text"]::placeholder { color: var(--muted); font-size: 0.78rem; }
+  input[type="text"]:focus, input[type="number"]:focus {
+    border-color: var(--accent);
+  }
+  input.fail-input { border-color: var(--fail) !important; background: rgba(255,78,106,0.06); }
+
+  .grade-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 7px 0;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    background: var(--surface2);
+    color: var(--accent);
+    border: 1.5px solid var(--border);
+    transition: all 0.2s;
+  }
+  .grade-badge.fail { background: rgba(255,78,106,0.12); color: var(--fail); border-color: rgba(255,78,106,0.4); }
+  .grade-badge.high { color: var(--accent2); border-color: rgba(78,204,163,0.35); }
+
+  .del-btn {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    width: 36px; height: 36px;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex; align-items:center; justify-content:center;
+    transition: all 0.18s;
+  }
+  .del-btn:hover { border-color: var(--fail); color: var(--fail); background: rgba(255,78,106,0.08); }
+
+  /* ACTIONS */
+  .actions {
+    display: flex;
+    gap: 0.7rem;
+    margin: 1rem 0 1.5rem;
+    flex-wrap: wrap;
+  }
+  .btn-add {
+    background: var(--accent);
+    color: #0d0f14;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 10px 20px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex; align-items:center; gap:6px;
+    transition: all 0.18s;
+    letter-spacing: 0.02em;
+  }
+  .btn-add:hover { background: #ffd060; transform: translateY(-1px); }
+  .btn-clear {
+    background: transparent;
+    color: var(--muted);
+    border: 1.5px solid var(--border);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .btn-clear:hover { border-color: var(--fail); color: var(--fail); }
+
+  /* RESULT PANEL */
+  .result-panel {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+  .stat-card { display:flex; flex-direction:column; gap:4px; }
+  .stat-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .stat-val {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    transition: all 0.3s;
+  }
+  .stat-val.good { color: var(--accent2); }
+  .stat-val.medium { color: #f0c040; }
+  .stat-val.bad { color: var(--fail); }
+  .stat-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* FAIL WARNING */
+  .fail-warning {
+    background: rgba(255,78,106,0.08);
+    border: 1.5px solid rgba(255,78,106,0.3);
+    border-radius: 10px;
+    padding: 0.7rem 1rem;
+    margin-top: 0.8rem;
+    font-size: 0.82rem;
+    color: var(--fail);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fail-warning.hidden { display: none; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 0.5rem;
+  }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+
+  @media (max-width: 600px) {
+    .courses-head, .course-row { grid-template-columns: 2fr 1fr 1fr; }
+    .courses-head :nth-child(4), .courses-head :nth-child(5),
+    .course-row :nth-child(4), .course-row :nth-child(5) { display: none; }
+    .brand-name { font-size: 1.7rem; }
+    .result-panel { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <span class="brand-tag">Academic</span>
+      <span class="brand-name">CGPA Calculator</span>
+    </div>
+    <div class="scale-wrap">
+      <span class="scale-label">Scale</span>
+      <button class="scale-btn" onclick="setScale(4.0)">4.0</button>
+      <button class="scale-btn active" onclick="setScale(5.0)">5.0</button>
+      <button class="scale-btn" onclick="setScale(7.0)">7.0</button>
+    </div>
+  </header>
+
+  <!-- Grade Reference -->
+  <div class="ref-bar" id="refBar"></div>
+
+  <!-- Column Headers -->
+  <div class="courses-head">
+    <div>Course Name</div>
+    <div>Score (%)</div>
+    <div>Credit Units</div>
+    <div>Grade</div>
+    <div>Points</div>
+  </div>
+
+  <!-- Course Rows -->
+  <div id="courseList"></div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn-add" onclick="addCourse()">＋ Add Course</button>
+    <button class="btn-clear" onclick="clearAll()">✕ Clear All</button>
+  </div>
+
+  <!-- Fail Warning -->
+  <div class="fail-warning hidden" id="failWarning">
+    ⚠ <span id="failMsg"></span>
+  </div>
+
+  <!-- Results -->
+  <div class="result-panel">
+    <div class="stat-card">
+      <span class="stat-label">GPA / CGPA</span>
+      <span class="stat-val" id="gpaVal">—</span>
+      <span class="stat-sub" id="gpaSub">add courses above</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Total Credit Units</span>
+      <span class="stat-val" id="creditVal" style="color:var(--accent2)">0</span>
+      <span class="stat-sub">units registered</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Quality Points</span>
+      <span class="stat-val" id="qpVal" style="color:var(--muted); font-size:1.6rem">0.00</span>
+      <span class="stat-sub">weighted total</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Courses</span>
+      <span class="stat-val" id="countVal" style="color:var(--accent2)">0</span>
+      <span class="stat-sub" id="failCount">0 failed</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── SCALE DEFINITIONS ────────────────────────────────────────────────────────
+const SCALES = {
+  4.0: [
+    { grade:'A',  min:70, max:100, point:4.0 },
+    { grade:'B',  min:60, max:69,  point:3.0 },
+    { grade:'C',  min:50, max:59,  point:2.0 },
+    { grade:'D',  min:45, max:49,  point:1.0 },
+    { grade:'F',  min:0,  max:44,  point:0.0, fail:true },
+  ],
+  5.0: [
+    { grade:'A',  min:70, max:100, point:5.0 },
+    { grade:'B',  min:60, max:69,  point:4.0 },
+    { grade:'C',  min:50, max:59,  point:3.0 },
+    { grade:'D',  min:45, max:49,  point:2.0 },
+    { grade:'F',  min:0,  max:44,  point:0.0, fail:true },
+  ],
+  7.0: [
+    { grade:'A+', min:90, max:100, point:7.0 },
+    { grade:'A',  min:80, max:89,  point:6.0 },
+    { grade:'B+', min:70, max:79,  point:5.0 },
+    { grade:'B',  min:60, max:69,  point:4.0 },
+    { grade:'C',  min:50, max:59,  point:3.0 },
+    { grade:'D',  min:45, max:49,  point:2.0 },
+    { grade:'F',  min:0,  max:44,  point:0.0, fail:true },
+  ],
+};
+
+let currentScale = 5.0;
+let courses = [];
+let idCounter = 0;
+
+function setScale(scale) {
+  currentScale = scale;
+  document.querySelectorAll('.scale-btn').forEach(b => {
+    b.classList.toggle('active', parseFloat(b.textContent) === scale);
+  });
+  renderRef();
+  recalc();
+}
+
+function getGradeInfo(score) {
+  const scale = SCALES[currentScale];
+  // Auto-fail: anything below 45 is fail
+  if (score < 45) return scale.find(g => g.fail) || scale[scale.length - 1];
+  return scale.find(g => score >= g.min && score <= g.max) || scale[scale.length - 1];
+}
+
+// ─── RENDER REFERENCE BAR ─────────────────────────────────────────────────────
+function renderRef() {
+  const ref = document.getElementById('refBar');
+  const scale = SCALES[currentScale];
+  let html = `<span class="ref-title">Grade Scale (${currentScale}) — Below 45 = Auto Fail</span>`;
+  scale.forEach(g => {
+    const isFail = g.fail;
+    html += `<span class="ref-item">
+      <span class="ref-grade ${isFail ? 'fail-grade' : ''}">${g.grade}</span>
+      <span class="ref-range">${isFail ? '0–39' : `${g.min}–${g.max}`}</span>
+      <span class="ref-point">${g.point.toFixed(1)}</span>
+    </span>`;
+  });
+  ref.innerHTML = html;
+}
+
+// ─── ADD / REMOVE COURSES ─────────────────────────────────────────────────────
+function addCourse() {
+  courses.push({ id: idCounter++, name: '', score: '', units: 1 });
+  renderCourses();
+}
+
+function removeCourse(id) {
+  courses = courses.filter(c => c.id !== id);
+  renderCourses();
+  recalc();
+}
+
+function clearAll() {
+  courses = [];
+  renderCourses();
+  recalc();
+}
+
+function updateField(id, field, val) {
+  const c = courses.find(c => c.id === id);
+  if (!c) return;
+  if (field === 'score' || field === 'units') {
+    c[field] = val === '' ? '' : parseFloat(val);
+  } else {
+    c[field] = val;
+  }
+  recalc();
+  // Re-render just the grade badge for that row
+  const badge = document.getElementById(`badge-${id}`);
+  const pointEl = document.getElementById(`point-${id}`);
+  const row = document.getElementById(`row-${id}`);
+  const scoreInput = document.getElementById(`score-${id}`);
+  if (field === 'score' && badge && pointEl && row) {
+    const score = c.score;
+    if (score === '' || isNaN(score)) {
+      badge.className = 'grade-badge';
+      badge.textContent = '—';
+      pointEl.textContent = '—';
+      row.className = 'course-row';
+      scoreInput && scoreInput.classList.remove('fail-input');
+    } else {
+      const info = getGradeInfo(score);
+      const isFail = info.fail || false;
+      badge.className = `grade-badge ${isFail ? 'fail' : score >= 70 ? 'high' : ''}`;
+      badge.textContent = info.grade;
+      pointEl.textContent = info.point.toFixed(1);
+      row.className = `course-row ${isFail ? 'failed-row' : 'passed-row'}`;
+      if (scoreInput) scoreInput.classList.toggle('fail-input', isFail);
+    }
+  }
+}
+
+// ─── RENDER COURSES ───────────────────────────────────────────────────────────
+function renderCourses() {
+  const list = document.getElementById('courseList');
+  if (courses.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">📚</div>
+      Click <strong>Add Course</strong> to get started
+    </div>`;
+    return;
+  }
+  list.innerHTML = courses.map(c => {
+    const score = c.score;
+    let gradeText = '—', pointText = '—', badgeClass = 'grade-badge', rowClass = 'course-row', failClass = '';
+    if (score !== '' && !isNaN(score)) {
+      const info = getGradeInfo(score);
+      const isFail = info.fail || false;
+      gradeText = info.grade;
+      pointText = info.point.toFixed(1);
+      badgeClass = `grade-badge ${isFail ? 'fail' : score >= 70 ? 'high' : ''}`;
+      rowClass = `course-row ${isFail ? 'failed-row' : 'passed-row'}`;
+      failClass = isFail ? 'fail-input' : '';
+    }
+    return `
+    <div class="${rowClass}" id="row-${c.id}">
+      <input type="text" placeholder="e.g. MTH 101" value="${c.name}"
+        oninput="updateField(${c.id},'name',this.value)" />
+      <input type="number" id="score-${c.id}" class="${failClass}"
+        placeholder="0–100" min="0" max="100" value="${score === '' ? '' : score}"
+        oninput="updateField(${c.id},'score',this.value)" />
+      <input type="number" placeholder="Units" min="1" max="6" value="${c.units}"
+        oninput="updateField(${c.id},'units',this.value)" />
+      <span class="${badgeClass}" id="badge-${c.id}">${gradeText}</span>
+      <span class="${badgeClass}" id="point-${c.id}" style="font-size:0.78rem;">${pointText}</span>
+      <button class="del-btn" onclick="removeCourse(${c.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+// ─── CALCULATE GPA ────────────────────────────────────────────────────────────
+function recalc() {
+  const gpaEl = document.getElementById('gpaVal');
+  const gpaSub = document.getElementById('gpaSub');
+  const creditEl = document.getElementById('creditVal');
+  const qpEl = document.getElementById('qpVal');
+  const countEl = document.getElementById('countVal');
+  const failCountEl = document.getElementById('failCount');
+  const failWarning = document.getElementById('failWarning');
+  const failMsg = document.getElementById('failMsg');
+
+  let totalQP = 0, totalUnits = 0, failedCourses = [], validCount = 0;
+
+  courses.forEach(c => {
+    const score = c.score;
+    const units = c.units;
+    if (score === '' || isNaN(score) || units === '' || isNaN(units) || units <= 0) return;
+    const info = getGradeInfo(score);
+    const qp = info.point * units;
+    totalQP += qp;
+    totalUnits += units;
+    validCount++;
+    if (info.fail) failedCourses.push(c.name || `Course ${validCount}`);
+  });
+
+  countEl.textContent = validCount;
+  creditEl.textContent = totalUnits;
+  qpEl.textContent = totalQP.toFixed(2);
+  failCountEl.textContent = `${failedCourses.length} failed`;
+
+  if (validCount === 0 || totalUnits === 0) {
+    gpaEl.textContent = '—';
+    gpaEl.className = 'stat-val';
+    gpaSub.textContent = 'add courses above';
+    failWarning.classList.add('hidden');
+    return;
+  }
+
+  const gpa = totalQP / totalUnits;
+  gpaEl.textContent = gpa.toFixed(2);
+  const maxScale = currentScale;
+  const ratio = gpa / maxScale;
+  gpaEl.className = `stat-val ${ratio >= 0.8 ? 'good' : ratio >= 0.5 ? 'medium' : 'bad'}`;
+  gpaSub.textContent = `out of ${currentScale.toFixed(1)}`;
+
+  if (failedCourses.length > 0) {
+    failWarning.classList.remove('hidden');
+    failMsg.textContent = `${failedCourses.length} course(s) failed (score < 45): ${failedCourses.join(', ')}`;
+  } else {
+    failWarning.classList.add('hidden');
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderRef();
+// Default: 3 blank courses
+addCourse(); addCourse(); addCourse();
+</script>
+</body>
+</html>
